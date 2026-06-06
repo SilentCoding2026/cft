@@ -1,0 +1,33 @@
+name: Cloudflare Quick Tunnel Test
+
+on:
+  workflow_dispatch: # اجرای دستی از تب Actions
+
+jobs:
+  run-quick-tunnel:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Simple Hello World Web Server
+        run: |
+          # ساخت یک پوشه و فایل هلو ورد
+          mkdir web
+          echo "<h1>Hello World from GitHub Actions Quick Tunnel!</h1>" > web/index.html
+          cd web
+          # روشن کردن سرور پایتون روی پورت 8080 به صورت پس‌زمینه
+          python3 -m http.server 8080 &
+          echo "Web Server is running on port 8080..."
+
+      - name: Install and Run Cloudflare Quick Tunnel
+        run: |
+          # دانلود و نصب ابزار کلادفلرد
+          curl -L --output cloudflared.deb https://github.com
+          sudo dpkg -i cloudflared.deb
+          
+          # اجرای تانل موقت روی پورت 8080 به صورت پس‌زمینه تا اسکریپت متوقف نشود
+          echo "Starting Quick Tunnel..."
+          cloudflared tunnel --url http://localhost:8080 &
+          
+          # استراحت ۵ دقیقه‌ای برای دادن زمان به شما جهت پیدا کردن لینک و تست در مرورگر
+          echo "Waiting for 5 minutes (300 seconds) so you can test the URL..."
+          sleep 300
+          echo "Test time ended."
