@@ -1,33 +1,35 @@
-name: Cloudflare Quick Tunnel Test
+name: Quick Cloudflare Tunnel Demo
 
 on:
-  workflow_dispatch: # اجرای دستی از تب Actions
+  workflow_dispatch: # به شما اجازه می‌دهد ورک‌فلو را دستی از بخش Actions گیت‌هاب اجرا کنید
 
 jobs:
-  run-quick-tunnel:
+  run-server:
     runs-on: ubuntu-latest
-    steps:
-      - name: Setup Simple Hello World Web Server
-        run: |
-          # ساخت یک پوشه و فایل هلو ورد
-          mkdir web
-          echo "<h1>Hello World from GitHub Actions Quick Tunnel!</h1>" > web/index.html
-          cd web
-          # روشن کردن سرور پایتون روی پورت 8080 به صورت پس‌زمینه
-          python3 -m http.server 8080 &
-          echo "Web Server is running on port 8080..."
 
-      - name: Install and Run Cloudflare Quick Tunnel
+    steps:
+      # مرحله اول: کلون کردن کد (اختیاری است، اما برای ساختار استاندارد ورک‌فلو بهتر است)
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # مرحله دوم: نصب ابزار cloudflared
+      - name: Setup cloudflared
+        uses: AnimMouse/setup-cloudflared@v2
+
+      # مرحله سوم: راه‌اندازی تونل سریع و اتصال آن به وب‌سرور داخلی (روی پورت 8080)
+      - name: Setup cloudflared tunnel
+        uses: AnimMouse/setup-cloudflared/tunnel@v2
+        with:
+          url: http://localhost:8080
+
+      # مرحله چهارم: ساخت و اجرای یک سرور ساده پایتون
+      # با دستور timeout سرور بعد از 10 دقیقه خودکار خاموش می‌شود تا رانر گیت‌هاب قفل نکند
+      - name: Start Python HTTP server
         run: |
-          # دانلود و نصب ابزار کلادفلرد
-          curl -L --output cloudflared.deb https://github.com
-          sudo dpkg -i cloudflared.deb
-          
-          # اجرای تانل موقت روی پورت 8080 به صورت پس‌زمینه تا اسکریپت متوقف نشود
-          echo "Starting Quick Tunnel..."
-          cloudflared tunnel --url http://localhost:8080 &
-          
-          # استراحت ۵ دقیقه‌ای برای دادن زمان به شما جهت پیدا کردن لینک و تست در مرورگر
-          echo "Waiting for 5 minutes (300 seconds) so you can test the URL..."
-          sleep 300
-          echo "Test time ended."
+          echo "<h1>Hello from GitHub Actions via Cloudflare Tunnel!</h1>" > index.html
+          timeout 10m python -m http.server 8080 || true
+
+      # مرحله پنجم: خاموش کردن امن تونل و نمایش لاگ‌ها (حتی اگر مراحل قبل خطا دادند اجرا می‌شود)
+      - name: Shutdown and view logs of cloudflared
+        if: "! cancelled()"
+        uses: AnimMouse/setup-cloudflared/shutdown@v2
